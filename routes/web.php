@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AuthController, CrudController, RateItemsController, SettingsController, ShipmentController, UserImportController};
+use App\Http\Controllers\{AuthController, CrudController, MoneyController, RateItemsController, SettingsController, ShipmentController, UserImportController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AuthController::class, 'show'])->name('login')->middleware('guest');
@@ -24,6 +24,29 @@ Route::middleware(['auth', 'allow'])->group(function () {
         Route::get('/settings/key-words', 'keywords')->name('keywords');
         Route::put('/settings/key-words', 'saveKeywords')->name('keywords.save');
     });
+    Route::controller(MoneyController::class)->prefix('money')->name('money.')->group(function () {
+        Route::middleware('can-do:money.view')->group(function () {
+            Route::get('/balance', 'balance')->name('balance');
+            Route::get('/deleted', 'deleted')->name('deleted');
+            Route::get('/shippers', 'shippers')->name('shippers');
+            Route::get('/profit', 'profit')->name('profit');
+            Route::get('/{type}-reports', 'reports')->name('reports')->whereIn('type', ['payment', 'collection']);
+            Route::get('/reports/{report}', 'report')->name('report')->whereNumber('report');
+            Route::get('/reports/{report}/export', 'export')->name('export')->whereNumber('report');
+            Route::get('/sheets', 'sheets')->name('sheets');
+            Route::get('/sheets/{sheet}', 'sheet')->name('sheet')->whereNumber('sheet');
+        });
+        Route::middleware('can-do:money.manage')->group(function () {
+            Route::get('/add', 'addForm')->name('add');
+            Route::post('/add', 'add')->name('add.save');
+            Route::delete('/entries/{entry}', 'removeEntry')->name('remove')->whereNumber('entry');
+            Route::get('/{type}-reports/new', 'newReport')->name('new')->whereIn('type', ['payment', 'collection']);
+            Route::post('/{type}-reports', 'createReport')->name('create')->whereIn('type', ['payment', 'collection']);
+            Route::post('/reports/{report}/paid', 'paid')->name('paid')->whereNumber('report');
+            Route::delete('/reports/{report}', 'cancel')->name('cancel')->whereNumber('report');
+            Route::post('/sheets', 'makeSheet')->name('sheets.make');
+        });
+    });
     Route::get('/soon/{slug}', function (string $slug) {
         abort_unless(request()->user()->allowed('*'), 403);
         $item = collect(config('menu'))->flatMap(fn ($s) => $s['items'])->firstWhere('slug', $slug);
@@ -39,6 +62,10 @@ Route::middleware(['auth', 'allow'])->group(function () {
                 Route::get("/$view", 'index')->defaults('view', $view)->name($view);
             }
             Route::get('/deleted', 'deleted')->name('deleted');
+            Route::middleware('can-do:money.view')->group(function () {
+                Route::get('/invoices', 'invoices')->name('invoices');
+                Route::get('/delayed-collection', 'delayed')->name('delayed');
+            });
             Route::get('/{shipment}', 'show')->name('show')->whereNumber('shipment');
             Route::get('/{shipment}/print', 'print')->name('print')->whereNumber('shipment');
             Route::post('/bulk', 'bulk')->name('bulk'); // printing needs view; changes check manage

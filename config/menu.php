@@ -11,8 +11,8 @@ $soon = fn (string $slug, string $title, int $batch, string $does) => compact('s
 return [
     'shipments' => ['title' => 'Shipments', 'items' => [
         $soon('flagged', 'Flagged Shipments', 4, 'Shipments marked for review.'),
-        $soon('invoices', 'Shipments with invoices', 3, 'Shipments that have invoices.'),
-        $soon('delayed-collection', 'Delayed collection shipments', 3, 'Delivered shipments whose cash is not collected yet.'),
+        ['title' => 'Shipments with invoices', 'route' => 'shipments.invoices', 'perm' => 'money.view'],
+        ['title' => 'Delayed collection shipments', 'route' => 'shipments.delayed', 'perm' => 'money.view'],
         $soon('courier-shipments', 'Couriers shipments', 4, 'Work list per courier.'),
         $soon('shipper-shipments', 'Shippers Shipments', 4, 'Work list per shipper, including receiving returns.'),
         ['title' => 'Operating Shipments', 'route' => 'shipments.operating', 'perm' => 'shipments.view'],
@@ -30,14 +30,14 @@ return [
         ['title' => 'Bulk fix areas', 'route' => 'shipments.areas', 'perm' => 'shipments.manage'],
     ]],
     'balance' => ['title' => 'Balance', 'items' => [
-        $soon('balance', 'Balance', 3, 'Cash movements between users and branches.'),
-        $soon('add-balance', 'Add Balance', 3, 'Record a cash movement or expense.'),
-        $soon('shipper-reports', 'Shippers Reports', 3, 'Delivered, returned, collected COD and fees per shipper.'),
-        $soon('cash-profit', 'Cash & Profit Reports', 3, 'Revenue, expenses and commissions.'),
-        $soon('payment-reports', 'Payment Reports', 3, 'Supply to shippers and custody.'),
-        $soon('collection-reports', 'Collection Report', 3, 'Collection from couriers.'),
-        $soon('balance-deleted', 'Balance deleted', 3, 'Deleted balance entries.'),
-        $soon('payment-sheets', 'Payment Sheets', 3, 'Numbered sheets of payment reports.'),
+        ['title' => 'Balance', 'route' => 'money.balance', 'perm' => 'money.view'],
+        ['title' => 'Add Balance', 'route' => 'money.add', 'perm' => 'money.manage'],
+        ['title' => 'Shippers Reports', 'route' => 'money.shippers', 'perm' => 'money.view'],
+        ['title' => 'Cash & Profit Reports', 'route' => 'money.profit', 'perm' => 'money.view'],
+        ['title' => 'Payment Reports', 'route' => 'money.reports', 'params' => 'payment', 'perm' => 'money.view'],
+        ['title' => 'Collection Report', 'route' => 'money.reports', 'params' => 'collection', 'perm' => 'money.view'],
+        ['title' => 'Balance deleted', 'route' => 'money.deleted', 'perm' => 'money.view'],
+        ['title' => 'Payment Sheets', 'route' => 'money.sheets', 'perm' => 'money.view'],
         $soon('branch-performance', 'Branch Performance Report', 5, 'COD, revenue, cost and delivered ratio per branch.'),
     ]],
     'users' => ['title' => 'Users', 'items' => [
@@ -111,7 +111,7 @@ return [
         $soon('api-docs', 'API Documentation', 6, 'API for shippers.'),
         ['title' => 'Status Settings', 'route' => 'statuses.index', 'perm' => '*'],
         ['crud' => 'reasons', 'title' => 'Reasons Settings'],
-        $soon('payment-types', 'Payment Types Settings', 3, 'Payment methods and limits.'),
+        ['crud' => 'payment_types', 'title' => 'Payment Types Settings'],
         $soon('company', 'Settings', 6, 'Name, logo, messages and limits.'),
     ]],
 ];

@@ -20,8 +20,8 @@ class Menu
                         'on' => request()->is("r/$k", "r/$k/*"), 'soon' => false];
                 } elseif (isset($i['route'])) {
                     if (!$user->allowed($i['perm'])) continue;
-                    $items[] = ['title' => $i['title'], 'url' => route($i['route']), 'soon' => false,
-                        'on' => request()->routeIs($i['route'])
+                    $items[] = ['title' => $i['title'], 'url' => route($i['route'], $i['params'] ?? []), 'soon' => false,
+                        'on' => (request()->routeIs($i['route']) && (!isset($i['params']) || request()->route('type') === $i['params']))
                             || ($i['route'] === 'statuses.index' && request()->routeIs('statuses.edit'))
                             || ($i['route'] === 'shipments.index' && request()->routeIs('shipments.show', 'shipments.edit'))];
                 } else {

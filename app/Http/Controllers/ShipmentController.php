@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{Area, Courier, Reason, Shipment, Shipper, Status, Warehouse};
-use App\Services\{AreaSuggest, Excel, Shipments};
+use App\Services\{AreaSuggest, Excel, Money, Shipments};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Cache, DB};
 use Illuminate\Support\Str;
@@ -59,6 +59,20 @@ class ShipmentController extends Controller
         return redirect()->route('shipments.show', $shipment)->with('ok', 'Saved.');
     }
 
+    public function invoices()
+    {
+        $rows = Shipment::whereNotNull('payment_report_id')->with(['shipper', 'status'])->orderByDesc('payment_report_id')->paginate(50);
+        return view('shipments.money-list', ['rows' => $rows, 'title' => 'Shipments with invoices', 'late' => false, 'days' => null]);
+    }
+
+    public function delayed(Request $r)
+    {
+        $days = max(0, min(365, (int) $r->query('days', 2)));
+        $rows = Shipment::whereNotNull('money_courier_id')->whereNull('collection_report_id')->where('collected', '>', 0)
+            ->where('money_at', '<=', now()->subDays($days))->with(['shipper', 'status', 'courier'])->orderBy('money_at')->paginate(50)->withQueryString();
+        return view('shipments.money-list', ['rows' => $rows, 'title' => 'Delayed collection shipments', 'late' => true, 'days' => $days]);
+    }
+
     public function deleted()
     {
         $rows = Shipment::onlyTrashed()->with(['shipper', 'deleter'])->orderByDesc('deleted_at')->paginate(50);
@@ -111,7 +125,7 @@ class ShipmentController extends Controller
         if ($file = $r->file('photo')) {
             $data['photo'] = 'data:' . $file->getMimeType() . ';base64,' . base64_encode($file->get());
         }
-        $this->shipments->changeStatus($shipment, Status::findOrFail($data['status_id']), $r->user(), array_filter($data));
+        $this->shipments->changeStatus($shipment, Status::findOrFail($data['status_id']), $r->user(), array_filter($data, fn ($v) => $v !== null && $v !== ''));
         return back()->with('ok', 'Status updated.');
     }
 
@@ -134,6 +148,9 @@ class ShipmentController extends Controller
         if ($action === 'status') {
             $data = $r->validate($this->statusRules());
             $to = Status::findOrFail($data['status_id']);
+            if (in_array($to->id, Money::ENTERED, true) && $list->count() > 1) {
+                return back()->withErrors(['bulk' => "\"{$to->name}\" needs its own collected amount. Do these one at a time."]);
+            }
         } else {
             $field = $action . '_id';
             $data = $r->validate([$field => "required|exists:{$action}s,id"]);
@@ -142,7 +159,7 @@ class ShipmentController extends Controller
         foreach ($list as $s) {
             try {
                 $action === 'status'
-                    ? $this->shipments->changeStatus($s, $to, $r->user(), array_filter($data))
+                    ? $this->shipments->changeStatus($s, $to, $r->user(), array_filter($data, fn ($v) => $v !== null && $v !== ''))
                     : $this->shipments->assign($s, $field, (int) $data[$field], $r->user());
                 $done++;
             } catch (ValidationException $e) {
@@ -223,7 +240,7 @@ class ShipmentController extends Controller
     private function statusRules(): array
     {
         return [
-            'status_id' => 'required|exists:statuses,id', 'reason_id' => 'nullable|integer',
+            'status_id' => 'required|exists:statuses,id', 'reason_id' => 'nullable|integer', 'collected' => 'nullable|numeric|min:0|max:9999999',
             'courier_id' => 'nullable|exists:couriers,id', 'warehouse_id' => 'nullable|exists:warehouses,id',
             'note' => 'nullable|string|max:500', 'scheduled_for' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ];

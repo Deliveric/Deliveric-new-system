@@ -1,0 +1,1 @@
+<form method="get" class="card row filters" style="margin-bottom:12px"><span class="dates">From <input type="date" name="from" value="{{ $from }}"> To <input type="date" name="to" value="{{ $to }}"></span><button class="btn sec">Show</button></form>

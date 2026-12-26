@@ -11,6 +11,8 @@ class Shipments
 {
     public const FIRST_WAYBILL = 100000;
 
+    public function __construct(private Money $money) {}
+
     /** [delivery fee, return fee] from the shipper's price list, plus overweight. */
     public function fees(Shipper $shipper, int $areaId, float $weight): array
     {
@@ -85,6 +87,10 @@ class Shipments
             $from = $s->status_id;
             $s->update(['status_id' => $to->id, 'courier_id' => $courier, 'warehouse_id' => $warehouse, 'scheduled_for' => $date]);
             if ($date) $extra['note'] = trim("For $date. " . ($extra['note'] ?? ''));
+            $this->money->record($s, $to->id, $extra['collected'] ?? null);
+            if ($s->money_at && $s->wasChanged('money_at')) {
+                $extra['note'] = trim('Collected ' . number_format($s->collected, 2) . ', fee ' . number_format($s->fee_charged, 2) . '. ' . ($extra['note'] ?? ''));
+            }
             $this->log($s, 'Status', $from, $user, $extra);
         });
     }

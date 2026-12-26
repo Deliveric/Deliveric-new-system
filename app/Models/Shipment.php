@@ -10,7 +10,7 @@ class Shipment extends Model
     use SoftDeletes;
 
     protected $guarded = ['id'];
-    protected $casts = ['cod' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'return_fee' => 'decimal:2', 'weight' => 'decimal:2', 'scheduled_for' => 'date'];
+    protected $casts = ['cod' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'return_fee' => 'decimal:2', 'weight' => 'decimal:2', 'scheduled_for' => 'date', 'money_at' => 'datetime'];
 
     public function deleter() { return $this->belongsTo(User::class, 'deleted_by'); }
 

@@ -16,10 +16,10 @@ class DatabaseSeeder extends Seeder
 
         $super = Role::updateOrCreate(['name' => 'Super Admin'], ['permissions' => ['*']]);
         Role::updateOrCreate(['name' => 'Operations'], ['permissions' => array_values(array_unique(array_merge(
-            $viewAll, $manage(['warehouses', 'couriers', 'areas', 'shipments'])
+            array_diff($viewAll, ['money.view']), $manage(['warehouses', 'couriers', 'areas', 'shipments'])
         )))]);
         Role::updateOrCreate(['name' => 'Finance'], ['permissions' => array_values(array_unique(array_merge(
-            $viewAll, $manage(['price_lists', 'commission_lists', 'shippers'])
+            $viewAll, $manage(['price_lists', 'commission_lists', 'shippers', 'money'])
         )))]);
         Role::updateOrCreate(['name' => 'Customer Service'], ['permissions' => ['shipments.view', 'shipments.manage', 'shippers.view', 'couriers.view', 'areas.view', 'warehouses.view']]);
 

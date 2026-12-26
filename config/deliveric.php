@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\{Area, City, Courier, RateList, Reason, Role, Shipper, User, Warehouse};
+use App\Models\{Area, City, Courier, PaymentType, RateList, Reason, Role, Shipper, User, Warehouse};
 
 /*
  | Phase 1 resource definitions. One generic CRUD controller renders all of them.
@@ -65,6 +65,14 @@ return [
             'fields' => [
                 ['group', 'select', 'options' => Reason::GROUPS, 'rules' => 'required|in:undelivered,cancelled,time_scheduled,refused'],
                 ['name', 'text', 'rules' => 'required|string|max:120'],
+            ],
+        ],
+        'payment_types' => [
+            'model' => PaymentType::class, 'title' => 'Payment Types', 'single' => 'Payment type',
+            'columns' => ['name', 'active'],
+            'fields' => [
+                ['name', 'text', 'rules' => 'required|string|max:80', 'unique' => true],
+                ['active', 'checkbox', 'default' => true],
             ],
         ],
         'price_lists' => [
