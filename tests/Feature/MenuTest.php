@@ -28,7 +28,7 @@ class MenuTest extends TestCase
         $role = Role::where('name', 'Customer Service')->first();
         $u = User::create(['name' => 'CS', 'email' => 'cs@x.test', 'password' => 'password123', 'role_id' => $role->id])->fresh();
         $this->actingAs($u);
-        $this->get('/')->assertOk()->assertDontSee('Money')->assertDontSee('/soon/', false);
+        $this->get('/')->assertOk()->assertDontSee('WhatsApp')->assertDontSee('/soon/', false);
         $this->get('/soon/balance')->assertForbidden();
     }
 }

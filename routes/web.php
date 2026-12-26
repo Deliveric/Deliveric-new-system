@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AuthController, CrudController, RateItemsController, ShipmentController};
+use App\Http\Controllers\{AuthController, CrudController, RateItemsController, ShipmentController, UserImportController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AuthController::class, 'show'])->name('login')->middleware('guest');
@@ -9,6 +9,12 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 
 Route::middleware(['auth', 'allow'])->group(function () {
     Route::get('/', fn () => view('home'))->name('home');
+    // Creates accounts of every type, so it needs full access.
+    Route::middleware('can-do:*')->controller(UserImportController::class)->group(function () {
+        Route::get('/users/import', 'form')->name('users.import');
+        Route::get('/users/import/template', 'template')->name('users.template');
+        Route::post('/users/import', 'store')->name('users.import.save');
+    });
     Route::get('/soon/{slug}', function (string $slug) {
         abort_unless(request()->user()->allowed('*'), 403);
         $item = collect(config('menu'))->flatMap(fn ($s) => $s['items'])->firstWhere('slug', $slug);

@@ -8,7 +8,8 @@
 <div class="card grid">
 @foreach(['Consignee'=>$s->consignee_name,'Mobile'=>trim($s->mobile.'  '.$s->mobile2),'Address'=>$s->address,'Area'=>$s->area->governorate.' · '.$s->area->name,
 'Shipper'=>$s->shipper->name,'COD'=>number_format($s->cod,2),'Delivery fee'=>number_format($s->delivery_fee,2),'Return fee'=>number_format($s->return_fee,2),
-'Weight'=>$s->weight.' kg','Order id'=>$s->order_id,'Courier'=>$s->courier?->name,'Warehouse'=>$s->warehouse?->name,'Description'=>$s->description,'Notes'=>$s->notes] as $k=>$val)
+'Weight'=>$s->weight.' kg','Order id'=>$s->order_id,'Courier'=>$s->courier?->name,'Warehouse'=>$s->warehouse?->name,'Item name'=>$s->product_name,'Quantity'=>$s->quantity,'Size'=>$s->size,'Service type'=>$s->service_type,'Client id'=>$s->client_id,
+'Email'=>$s->email,'Location'=>$s->location,'Sender'=>trim($s->sender_name.'  '.$s->sender_phone),'Sender address'=>$s->sender_address,'Description'=>$s->description,'Notes'=>$s->notes] as $k=>$val)
 <div><label class="mute">{{ $k }}</label><div dir="auto">{{ $val ?: '—' }}</div></div>@endforeach
 </div>
 @if($manage && $next->isNotEmpty())

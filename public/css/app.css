@@ -29,3 +29,4 @@ input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:v
 .filters input,.filters select{width:auto;flex:1;min-width:150px}h3{margin:0 0 6px;font-size:16px}
 .filters .dates{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filters .dates input{flex:0 0 auto;width:170px}
 @media(max-width:700px){.main{padding:12px}.bar{padding:10px 12px}.who span{display:none}.quick{order:3;flex-basis:100%;max-width:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wide{white-space:nowrap}

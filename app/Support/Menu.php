@@ -16,7 +16,7 @@ class Menu
                 if (isset($i['crud'])) {
                     $k = $i['crud'];
                     if (!$user->allowed("$k.view")) continue;
-                    $items[] = ['title' => config("deliveric.resources.$k.title"), 'url' => route('crud.index', $k),
+                    $items[] = ['title' => $i['title'] ?? config("deliveric.resources.$k.title"), 'url' => route('crud.index', $k),
                         'on' => request()->is("r/$k", "r/$k/*"), 'soon' => false];
                 } elseif (isset($i['route'])) {
                     if (!$user->allowed($i['perm'])) continue;

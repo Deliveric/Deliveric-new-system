@@ -18,7 +18,7 @@ class ShipmentController extends Controller
 
     public function index(Request $r)
     {
-        $rows = Shipment::filter($r->query())->with(['shipper', 'area', 'status', 'courier'])
+        $rows = Shipment::filter($r->query())->with(['shipper.area', 'area', 'status', 'courier', 'warehouse'])
             ->orderByDesc('id')->paginate(50)->withQueryString();
         return view('shipments.index', ['rows' => $rows, 'f' => $r->query()] + $this->lists());
     }
@@ -196,6 +196,10 @@ class ShipmentController extends Controller
             'mobile' => 'required|string|min:8|max:20', 'mobile2' => 'nullable|string|max:20',
             'address' => 'required|string|max:500', 'area_id' => 'required|exists:areas,id',
             'cod' => 'nullable|numeric|min:0|max:9999999', 'weight' => 'nullable|numeric|min:0|max:1000',
+            'sender_name' => 'nullable|string|max:190', 'sender_phone' => 'nullable|string|max:40', 'sender_address' => 'nullable|string|max:255',
+            'client_id' => 'nullable|string|max:100', 'email' => 'nullable|email|max:190', 'location' => 'nullable|string|max:255',
+            'product_name' => 'nullable|string|max:190', 'service_type' => 'nullable|string|max:100', 'size' => 'nullable|string|max:100',
+            'quantity' => 'nullable|integer|min:0|max:100000',
             'order_id' => 'nullable|string|max:190', 'description' => 'nullable|string|max:255', 'notes' => 'nullable|string|max:1000',
         ]);
     }
