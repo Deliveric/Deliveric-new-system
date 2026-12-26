@@ -11,7 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['allow' => \App\Http\Middleware\Allow::class]);
+        $middleware->alias(['allow' => \App\Http\Middleware\Allow::class, 'can-do' => \App\Http\Middleware\CanDo::class]);
+        $middleware->trustProxies(at: '*'); // Render terminates HTTPS in front of the app
         $middleware->redirectGuestsTo('/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

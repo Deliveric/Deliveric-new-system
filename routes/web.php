@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AuthController, CrudController, RateItemsController};
+use App\Http\Controllers\{AuthController, CrudController, RateItemsController, ShipmentController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AuthController::class, 'show'])->name('login')->middleware('guest');
@@ -9,6 +9,28 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 
 Route::middleware(['auth', 'allow'])->group(function () {
     Route::get('/', fn () => view('home'))->name('home');
+
+    Route::controller(ShipmentController::class)->prefix('shipments')->name('shipments.')->group(function () {
+        Route::middleware('can-do:shipments.view')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/export', 'export')->name('export');
+            Route::get('/{shipment}', 'show')->name('show')->whereNumber('shipment');
+            Route::get('/{shipment}/print', 'print')->name('print')->whereNumber('shipment');
+            Route::post('/bulk', 'bulk')->name('bulk'); // printing needs view; changes check manage
+        });
+        Route::middleware('can-do:shipments.manage')->group(function () {
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{shipment}/edit', 'edit')->name('edit')->whereNumber('shipment');
+            Route::put('/{shipment}', 'update')->name('update')->whereNumber('shipment');
+            Route::delete('/{shipment}', 'destroy')->name('destroy')->whereNumber('shipment');
+            Route::post('/{shipment}/status', 'status')->name('status')->whereNumber('shipment');
+            Route::get('/import', 'importForm')->name('import');
+            Route::get('/import/template', 'template')->name('template');
+            Route::post('/import/preview', 'preview')->name('preview');
+            Route::post('/import', 'import')->name('import.save');
+        });
+    });
 
     Route::get('/r/{resource}', [CrudController::class, 'index'])->name('crud.index');
     Route::get('/r/{resource}/create', [CrudController::class, 'create'])->name('crud.create');

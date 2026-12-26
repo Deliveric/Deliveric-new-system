@@ -65,3 +65,7 @@ Photo upload (none / optional / required camera-only / required camera-or-galler
 ## Money outcome of each final status (to confirm in Phase 3)
 Delivered (5) → COD collected; Replacement (17) → ledger value = shipment COD; Partial Delivery (18) → partial COD;
 Returned & Cost Paid (20) → shipping fee charged, no COD; Refused Received & Payment (25) → to confirm; Returned to Shipper (14) → closes the return.
+
+## In the code
+`database/data/statuses.php` holds these moves (42 statuses) and is loaded by the shipments migration.
+Changing a move after the first deploy needs a new migration that updates the `statuses` table.

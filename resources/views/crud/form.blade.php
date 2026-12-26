@@ -28,7 +28,7 @@
   <label style="font-weight:400"><input type="checkbox" name="permissions[]" value="*" {{ $all?'checked':'' }}> Full access (everything, including future modules)</label>
   <div class="perm"><b class="mute">Module</b><b class="mute">View</b><b class="mute">Manage</b>
   @foreach($perms as $res => $pair)
-    <span>{{ config("deliveric.resources.$res.title") }}</span>
+    <span>{{ config("deliveric.resources.$res.title", ucfirst($res)) }}</span>
     @foreach($pair as $p)<input type="checkbox" name="permissions[]" value="{{ $p }}" {{ in_array($p,$cur)?'checked':'' }}>@endforeach
   @endforeach</div>
 @endif @endforeach

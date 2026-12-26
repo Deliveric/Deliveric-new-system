@@ -2,6 +2,7 @@
 <title>{{ $title ?? 'Deliveric' }}</title><link rel="stylesheet" href="/css/app.css"></head><body>
 <nav class="side"><h1>Deliver<b>ic</b></h1>
 <a href="/" class="{{ request()->is('/') ? 'on' : '' }}">Home</a>
+@if(auth()->user()->allowed('shipments.view'))<a href="{{ route('shipments.index') }}" class="{{ request()->is('shipments*') ? 'on' : '' }}">Shipments</a>@endif
 @foreach(config('deliveric.menu') as $group => $keys)
   @php $vis = collect($keys)->filter(fn($k) => auth()->user()->allowed("$k.view")); @endphp
   @if($vis->isNotEmpty())<h6>{{ $group }}</h6>
@@ -13,6 +14,7 @@
 </nav>
 <main class="main">
 @if(session('ok'))<div class="flash ok">{{ session('ok') }}</div>@endif
-@if($errors->has('delete'))<div class="flash err">{{ $errors->first('delete') }}</div>@endif
+@if($errors->any())<div class="flash err">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
+@if(session('rejected'))<div class="flash err"><b>Not updated:</b>@foreach(session('rejected') as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 @yield('content')
 </main></body></html>

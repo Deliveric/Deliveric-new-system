@@ -21,7 +21,7 @@ class RateItemsController extends Controller
         $items = $list->items()->get()->keyBy('area_id');
         $term = trim((string) $r->query('q'));
         $areas = Area::where('active', true)
-            ->when($term, fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%$term%")->orWhere('governorate', 'like', "%$term%")))
+            ->when($term, fn ($q) => $q->where(fn ($w) => $w->whereLike('name', "%$term%")->orWhereLike('governorate', "%$term%")))
             ->orderBy('governorate')->orderBy('name')->get();
         return view('rates.edit', compact('d', 'res', 'list', 'items', 'areas', 'term'));
     }

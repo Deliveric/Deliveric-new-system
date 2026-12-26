@@ -16,18 +16,18 @@ class DatabaseSeeder extends Seeder
 
         $super = Role::updateOrCreate(['name' => 'Super Admin'], ['permissions' => ['*']]);
         Role::updateOrCreate(['name' => 'Operations'], ['permissions' => array_values(array_unique(array_merge(
-            $viewAll, $manage(['warehouses', 'couriers', 'areas'])
+            $viewAll, $manage(['warehouses', 'couriers', 'areas', 'shipments'])
         )))]);
         Role::updateOrCreate(['name' => 'Finance'], ['permissions' => array_values(array_unique(array_merge(
             $viewAll, $manage(['price_lists', 'commission_lists', 'shippers'])
         )))]);
-        Role::updateOrCreate(['name' => 'Customer Service'], ['permissions' => ['shippers.view', 'couriers.view', 'areas.view', 'warehouses.view']]);
+        Role::updateOrCreate(['name' => 'Customer Service'], ['permissions' => ['shipments.view', 'shipments.manage', 'shippers.view', 'couriers.view', 'areas.view', 'warehouses.view']]);
 
-        $email = env('ADMIN_EMAIL', 'admin@deliveric.local');
+        $email = config('deliveric.admin.email');
         if (!User::where('email', $email)->exists()) {
-            $pw = env('ADMIN_PASSWORD') ?: Str::password(14, symbols: false);
+            $pw = config('deliveric.admin.password') ?: Str::password(14, symbols: false);
             User::create(['name' => 'Admin', 'email' => $email, 'password' => $pw, 'role_id' => $super->id]);
-            $this->command?->warn("Admin created: $email / $pw   (change it after first login)");
+            $this->command?->warn(config('deliveric.admin.password') ? "Admin created: $email" : "Admin created: $email / $pw   (change it after first login)");
         }
 
         foreach (['Maidan Lebanon', 'Reach', 'Rahala', 'Eagle', 'FLY', 'Qalyubia Branch', 'First', 'Reserve'] as $w) {

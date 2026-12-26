@@ -39,7 +39,7 @@ class CrudController extends Controller
         if ($term = trim((string) $r->query('q'))) {
             $cols = $d['search'] ?? ['name'];
             $q->where(function ($w) use ($cols, $term) {
-                foreach ($cols as $c) $w->orWhere($c, 'like', "%$term%");
+                foreach ($cols as $c) $w->orWhereLike($c, "%$term%");
             });
         }
         return view('crud.index', ['d' => $d, 'rows' => $q->paginate(30)->withQueryString(), 'term' => $term ?? '']);
