@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
             'Fayoum' => 'Upper Egypt', 'Beni Suef' => 'Upper Egypt', 'Minya' => 'Upper Egypt', 'Assiut' => 'Upper Egypt', 'Sohag' => 'Upper Egypt',
             'Qena' => 'Upper Egypt', 'Luxor' => 'Upper Egypt', 'Aswan' => 'Upper Egypt', 'Red Sea' => 'Red Sea', 'New Valley' => 'Upper Egypt', 'Matrouh' => 'North Coast'];
         foreach ($zones as $g => $z) {
+            \App\Models\City::firstOrCreate(['name' => $g]);
             Area::firstOrCreate(['governorate' => $g, 'name' => $g], ['city' => $g, 'zone' => $z]);
         }
 

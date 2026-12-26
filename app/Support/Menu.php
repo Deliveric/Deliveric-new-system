@@ -22,6 +22,7 @@ class Menu
                     if (!$user->allowed($i['perm'])) continue;
                     $items[] = ['title' => $i['title'], 'url' => route($i['route']), 'soon' => false,
                         'on' => request()->routeIs($i['route'])
+                            || ($i['route'] === 'statuses.index' && request()->routeIs('statuses.edit'))
                             || ($i['route'] === 'shipments.index' && request()->routeIs('shipments.show', 'shipments.edit'))];
                 } else {
                     if (!$user->allowed('*')) continue;

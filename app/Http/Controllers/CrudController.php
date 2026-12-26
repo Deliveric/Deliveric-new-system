@@ -84,6 +84,9 @@ class CrudController extends Controller
         if ($res === 'roles' && $row->users()->exists()) {
             return back()->withErrors(['delete' => 'This role still has users. Move them first.']);
         }
+        if ($res === 'reasons' && \Illuminate\Support\Facades\DB::table('shipment_logs')->where('reason_id', $row->id)->exists()) {
+            return back()->withErrors(['delete' => 'This reason is in shipment history and cannot be deleted.']);
+        }
         try {
             $row->delete();
         } catch (\Illuminate\Database\QueryException $e) {
@@ -140,6 +143,7 @@ class CrudController extends Controller
         $out = [];
         foreach ($d['fields'] as $f) {
             if ($f['type'] !== 'select') continue;
+            if (isset($f['options'])) { $out[$f['name']] = $f['options']; continue; }
             [$cls, $col, $scope] = $f['model'] + [2 => null];
             $q = $cls::query()->orderBy($col);
             if ($scope) $q->where($scope);

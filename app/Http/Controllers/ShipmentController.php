@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{Area, Courier, Reason, Shipment, Shipper, Status, Warehouse};
-use App\Services\{Excel, Shipments};
+use App\Services\{AreaSuggest, Excel, Shipments};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Cache, DB};
 use Illuminate\Support\Str;
@@ -16,11 +16,16 @@ class ShipmentController extends Controller
 
     public function __construct(private Shipments $shipments, private Excel $excel) {}
 
+    private const VIEWS = ['operating' => 'Operating Shipments', 'scheduled' => 'Scheduled Shipments', 'late' => 'Shipments over Operating days'];
+
     public function index(Request $r)
     {
-        $rows = Shipment::filter($r->query())->with(['shipper.area', 'area', 'status', 'courier', 'warehouse'])
+        // The work lists are this same screen with a fixed filter.
+        $view = $r->route()->defaults['view'] ?? null;
+        $f = ['view' => $view] + $r->query();
+        $rows = Shipment::filter($f)->with(['shipper.area', 'area', 'status', 'courier', 'warehouse'])
             ->orderByDesc('id')->paginate(50)->withQueryString();
-        return view('shipments.index', ['rows' => $rows, 'f' => $r->query()] + $this->lists());
+        return view('shipments.index', ['rows' => $rows, 'f' => $r->query(), 'view' => $view, 'title' => self::VIEWS[$view] ?? 'Shipments'] + $this->lists());
     }
 
     public function create()
@@ -54,12 +59,49 @@ class ShipmentController extends Controller
         return redirect()->route('shipments.show', $shipment)->with('ok', 'Saved.');
     }
 
-    public function destroy(Shipment $shipment)
+    public function deleted()
+    {
+        $rows = Shipment::onlyTrashed()->with(['shipper', 'deleter'])->orderByDesc('deleted_at')->paginate(50);
+        return view('shipments.deleted', compact('rows'));
+    }
+
+    public function areas(Request $r, AreaSuggest $finder)
+    {
+        $f = $r->query();
+        $rows = Shipment::filter(['q' => $f['q'] ?? ''])->open()->with('area')
+            ->when(!empty($f['area_id']), fn ($q) => $q->where('area_id', (int) $f['area_id']))
+            ->orderByDesc('id')->limit(500)->get();
+        $suggest = $finder->for($rows);
+        if (!empty($f['suggested'])) $rows = $rows->filter(fn ($s) => isset($suggest[$s->id]));
+        return view('shipments.fix-areas', compact('rows', 'suggest', 'f') + $this->lists());
+    }
+
+    public function saveAreas(Request $r)
+    {
+        $data = $r->validate(['mode' => 'required|in:target,suggested', 'ids' => 'required|array|max:' . self::MAX_BULK,
+            'ids.*' => 'integer', 'target' => 'required_if:mode,target|nullable|exists:areas,id',
+            'suggest' => 'array', 'suggest.*' => 'integer|exists:areas,id']);
+        $done = 0;
+        $rejected = [];
+        foreach (Shipment::whereIn('id', $data['ids'])->get() as $s) {
+            $area = $data['mode'] === 'target' ? $data['target'] : ($data['suggest'][$s->id] ?? null);
+            if (!$area) continue;
+            try {
+                $this->shipments->moveArea($s, (int) $area, $r->user());
+                $done++;
+            } catch (ValidationException $e) {
+                $rejected[] = $s->waybill . ': ' . collect($e->errors())->flatten()->first();
+            }
+        }
+        return back()->with('ok', "$done shipment(s) updated.")->with('rejected', $rejected);
+    }
+
+    public function destroy(Request $r, Shipment $shipment)
     {
         if ($shipment->status_id !== Status::PICKUP_REQUEST) {
             return back()->withErrors(['delete' => 'Only a new pickup request can be deleted. Cancel it instead.']);
         }
-        $shipment->delete();
+        $this->shipments->delete($shipment, $r->user());
         return redirect()->route('shipments.index')->with('ok', 'Deleted.');
     }
 
@@ -183,7 +225,7 @@ class ShipmentController extends Controller
         return [
             'status_id' => 'required|exists:statuses,id', 'reason_id' => 'nullable|integer',
             'courier_id' => 'nullable|exists:couriers,id', 'warehouse_id' => 'nullable|exists:warehouses,id',
-            'note' => 'nullable|string|max:500', 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'note' => 'nullable|string|max:500', 'scheduled_for' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ];
     }
 

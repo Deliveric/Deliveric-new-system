@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\{Area, Courier, RateList, Role, Shipper, User, Warehouse};
+use App\Models\{Area, City, Courier, RateList, Reason, Role, Shipper, User, Warehouse};
 
 /*
  | Phase 1 resource definitions. One generic CRUD controller renders all of them.
@@ -50,6 +50,23 @@ return [
                 ['active', 'checkbox', 'default' => true],
             ],
         ],
+        'cities' => [
+            'model' => City::class, 'title' => 'Cities', 'single' => 'City',
+            'columns' => ['name' => 'Governorate', 'operating_days' => 'Operating days', 'delivery_window' => 'Delivery window'],
+            'fields' => [
+                ['name', 'text', 'label' => 'Governorate', 'rules' => 'required|string|max:80', 'unique' => true],
+                ['operating_days', 'number', 'label' => 'Operating days', 'rules' => 'required|integer|min:1|max:60', 'default' => 3],
+                ['delivery_window', 'text', 'label' => 'Delivery window', 'rules' => 'nullable|string|max:80'],
+            ],
+        ],
+        'reasons' => [
+            'model' => Reason::class, 'title' => 'Reasons', 'single' => 'Reason',
+            'columns' => ['group', 'name'],
+            'fields' => [
+                ['group', 'select', 'options' => Reason::GROUPS, 'rules' => 'required|in:undelivered,cancelled,time_scheduled,refused'],
+                ['name', 'text', 'rules' => 'required|string|max:120'],
+            ],
+        ],
         'price_lists' => [
             'model' => RateList::class, 'title' => 'Price lists', 'single' => 'Price list', 'scope' => ['type' => 'price'],
             'rate_items' => true,
@@ -60,6 +77,10 @@ return [
                 ['default_return_amount', 'number', 'label' => 'Default return fee', 'rules' => 'required|numeric|min:0'],
                 ['included_kg', 'number', 'label' => 'Included weight (kg)', 'rules' => 'required|integer|min:0', 'default' => 5],
                 ['overweight_per_kg', 'number', 'label' => 'Overweight fee per extra kg', 'rules' => 'required|numeric|min:0'],
+                ['undelivered_amount', 'number', 'label' => 'Un-Delivered fee', 'rules' => 'nullable|numeric|min:0'],
+                ['cancelled_amount', 'number', 'label' => 'Cancelled fee', 'rules' => 'nullable|numeric|min:0'],
+                ['refused_amount', 'number', 'label' => 'Refused fee', 'rules' => 'nullable|numeric|min:0'],
+                ['paid_return_amount', 'number', 'label' => 'Returned & cost paid fee', 'rules' => 'nullable|numeric|min:0'],
                 ['notes', 'textarea', 'rules' => 'nullable|string'],
             ],
         ],
@@ -71,6 +92,10 @@ return [
                 ['name', 'text', 'rules' => 'required|string|max:120'],
                 ['default_amount', 'number', 'label' => 'Default commission (delivered)', 'rules' => 'required|numeric|min:0'],
                 ['default_return_amount', 'number', 'label' => 'Default commission (returned)', 'rules' => 'required|numeric|min:0'],
+                ['undelivered_amount', 'number', 'label' => 'Un-Delivered commission', 'rules' => 'nullable|numeric|min:0'],
+                ['cancelled_amount', 'number', 'label' => 'Cancelled commission', 'rules' => 'nullable|numeric|min:0'],
+                ['refused_amount', 'number', 'label' => 'Refused commission', 'rules' => 'nullable|numeric|min:0'],
+                ['paid_return_amount', 'number', 'label' => 'Returned & cost paid commission', 'rules' => 'nullable|numeric|min:0'],
                 ['notes', 'textarea', 'rules' => 'nullable|string'],
             ],
         ],

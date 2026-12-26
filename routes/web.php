@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AuthController, CrudController, RateItemsController, ShipmentController, UserImportController};
+use App\Http\Controllers\{AuthController, CrudController, RateItemsController, SettingsController, ShipmentController, UserImportController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AuthController::class, 'show'])->name('login')->middleware('guest');
@@ -15,6 +15,15 @@ Route::middleware(['auth', 'allow'])->group(function () {
         Route::get('/users/import/template', 'template')->name('users.template');
         Route::post('/users/import', 'store')->name('users.import.save');
     });
+    Route::middleware('can-do:*')->controller(SettingsController::class)->group(function () {
+        Route::get('/settings/statuses', 'statuses')->name('statuses.index');
+        Route::get('/settings/statuses/{status}', 'status')->name('statuses.edit');
+        Route::put('/settings/statuses/{status}', 'saveStatus')->name('statuses.save');
+    });
+    Route::middleware('can-do:areas.manage')->controller(SettingsController::class)->group(function () {
+        Route::get('/settings/key-words', 'keywords')->name('keywords');
+        Route::put('/settings/key-words', 'saveKeywords')->name('keywords.save');
+    });
     Route::get('/soon/{slug}', function (string $slug) {
         abort_unless(request()->user()->allowed('*'), 403);
         $item = collect(config('menu'))->flatMap(fn ($s) => $s['items'])->firstWhere('slug', $slug);
@@ -26,12 +35,18 @@ Route::middleware(['auth', 'allow'])->group(function () {
         Route::middleware('can-do:shipments.view')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/export', 'export')->name('export');
+            foreach (['operating', 'scheduled', 'late'] as $view) {
+                Route::get("/$view", 'index')->defaults('view', $view)->name($view);
+            }
+            Route::get('/deleted', 'deleted')->name('deleted');
             Route::get('/{shipment}', 'show')->name('show')->whereNumber('shipment');
             Route::get('/{shipment}/print', 'print')->name('print')->whereNumber('shipment');
             Route::post('/bulk', 'bulk')->name('bulk'); // printing needs view; changes check manage
         });
         Route::middleware('can-do:shipments.manage')->group(function () {
             Route::get('/create', 'create')->name('create');
+            Route::get('/fix-areas', 'areas')->name('areas');
+            Route::post('/fix-areas', 'saveAreas')->name('areas.save');
             Route::post('/', 'store')->name('store');
             Route::get('/{shipment}/edit', 'edit')->name('edit')->whereNumber('shipment');
             Route::put('/{shipment}', 'update')->name('update')->whereNumber('shipment');

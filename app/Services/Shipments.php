@@ -76,9 +76,32 @@ class Shipments
             if ($to->id === Status::OUT_FOR_DELIVERY && !$courier) $this->fail('courier_id', 'Choose a courier first.');
             if ($to->id === Status::WAREHOUSE_RECEIVED && !$warehouse) $this->fail('warehouse_id', 'Choose a warehouse first.');
 
+            if ($user && !$user->allowed('*') && in_array($user->role_id, $to->prevented_roles ?? [])) {
+                $this->fail('status', "Your role cannot set \"{$to->name}\".");
+            }
+            $date = in_array($to->id, Status::SCHEDULED, true) ? ($extra['scheduled_for'] ?? null) : null;
+            if ($to->id === Status::TIME_SCHEDULED && !$date) $this->fail('scheduled_for', 'Choose the new delivery date.');
+
             $from = $s->status_id;
-            $s->update(['status_id' => $to->id, 'courier_id' => $courier, 'warehouse_id' => $warehouse]);
+            $s->update(['status_id' => $to->id, 'courier_id' => $courier, 'warehouse_id' => $warehouse, 'scheduled_for' => $date]);
+            if ($date) $extra['note'] = trim("For $date. " . ($extra['note'] ?? ''));
             $this->log($s, 'Status', $from, $user, $extra);
+        });
+    }
+
+    /** Corrects the area. As with edits, fees follow only while still a pickup request. */
+    public function moveArea(Shipment $s, int $areaId, ?User $user): void
+    {
+        $data = $s->only(['weight', 'cod']);
+        $this->update($s, ['area_id' => $areaId] + $data, $user);
+    }
+
+    public function delete(Shipment $s, User $user): void
+    {
+        DB::transaction(function () use ($s, $user) {
+            $this->log($s, 'Deleted', $s->status_id, $user);
+            $s->update(['deleted_by' => $user->id]);
+            $s->delete();
         });
     }
 

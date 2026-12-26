@@ -69,3 +69,4 @@ Returned & Cost Paid (20) → shipping fee charged, no COD; Refused Received & P
 ## In the code
 `database/data/statuses.php` holds these moves (42 statuses) and is loaded by the shipments migration.
 Changing a move after the first deploy needs a new migration that updates the `statuses` table.
+Admins can also change names, web moves and blocked roles on the Status Settings screen.

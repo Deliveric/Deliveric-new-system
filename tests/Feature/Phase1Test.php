@@ -79,7 +79,7 @@ class Phase1Test extends TestCase
         $this->assertSame([60.0, 20.0], $pl->rateFor(null));
         // bulk apply
         $this->put("/r/price_lists/{$pl->id}/rates", ['amount' => [$giza->id => ''], 'return_amount' => [$giza->id => ''],
-            'bulk_amount' => 70, 'bulk_return' => 25, 'apply_bulk' => 1]);
+            'bulk' => ['amount' => 70, 'return_amount' => 25], 'apply_bulk' => 1]);
         $this->assertSame([70.0, 25.0], $pl->fresh()->load('items')->rateFor($giza->id));
     }
 

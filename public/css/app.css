@@ -37,3 +37,5 @@ input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:v
 @media(max-width:700px){.burger{display:block}.shell{display:block}.side{display:none;width:auto;border-right:0;border-bottom:1px solid var(--line)}#navtoggle:checked~.shell .side{display:block}.main{padding:12px}.bar{padding:10px 12px}.who span{display:none}.quick{order:3;flex-basis:100%;max-width:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .wide{white-space:nowrap}
 .main>.card{overflow-x:auto}
+label.plain{font-weight:400;margin:4px 0}
+.filters label.plain{margin:6px 0}

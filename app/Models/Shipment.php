@@ -3,12 +3,32 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\{Model, SoftDeletes};
 
 class Shipment extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = ['id'];
-    protected $casts = ['cod' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'return_fee' => 'decimal:2', 'weight' => 'decimal:2'];
+    protected $casts = ['cod' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'return_fee' => 'decimal:2', 'weight' => 'decimal:2', 'scheduled_for' => 'date'];
+
+    public function deleter() { return $this->belongsTo(User::class, 'deleted_by'); }
+
+    public function scopeOpen(Builder $q): Builder { return $q->whereNotIn('status_id', Status::LOCKED); }
+
+    /** Open shipments older than the operating days of their governorate (calendar days). */
+    public function scopeLate(Builder $q): Builder
+    {
+        $days = City::pluck('operating_days', 'name');
+        $groups = [];
+        foreach (Area::get(['id', 'governorate']) as $a) $groups[$days[$a->governorate] ?? City::DEFAULT_DAYS][] = $a->id;
+        return $q->open()->where(function ($w) use ($groups) {
+            $w->whereRaw('1 = 0');
+            foreach ($groups as $d => $ids) {
+                $w->orWhere(fn ($x) => $x->whereIn('area_id', $ids)->where('created_at', '<', now()->subDays($d)->startOfDay()));
+            }
+        });
+    }
 
     public function shipper() { return $this->belongsTo(Shipper::class); }
     public function area() { return $this->belongsTo(Area::class); }
@@ -30,6 +50,13 @@ class Shipment extends Model
                   ->orWhereLike('order_id', "%$term%")->orWhereLike('consignee_name', "%$term%");
             });
         }
+        match ($f['view'] ?? null) {
+            'operating' => $q->open(),
+            'scheduled' => $q->open()->whereIn('status_id', Status::SCHEDULED),
+            'late' => $q->late(),
+            default => null,
+        };
+        if (!empty($f['age']) && ctype_digit((string) $f['age'])) $q->where('created_at', '<', now()->subDays(min((int) $f['age'], 3650)));
         foreach (['status_id', 'shipper_id', 'courier_id', 'warehouse_id'] as $k) {
             if (!empty($f[$k])) $q->where($k, (int) $f[$k]);
         }

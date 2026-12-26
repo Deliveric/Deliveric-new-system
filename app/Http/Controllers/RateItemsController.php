@@ -29,23 +29,26 @@ class RateItemsController extends Controller
     public function update(Request $r, string $res, int $id)
     {
         [, $list] = $this->list($res, $id);
-        $r->validate(['amount.*' => 'nullable|numeric|min:0', 'return_amount.*' => 'nullable|numeric|min:0',
-                      'bulk_amount' => 'nullable|numeric|min:0', 'bulk_return' => 'nullable|numeric|min:0']);
-        $amount = (array) $r->input('amount', []);
-        $ret = (array) $r->input('return_amount', []);
-        $bulk = $r->filled('bulk_amount') || $r->filled('bulk_return');
-        foreach (Area::whereIn('id', array_keys($amount))->pluck('id') as $aid) {
-            $a = $amount[$aid] ?? null;
-            $b = $ret[$aid] ?? null;
-            if ($r->boolean('apply_bulk') && $bulk) {
-                $a = $r->filled('bulk_amount') ? $r->input('bulk_amount') : $a;
-                $b = $r->filled('bulk_return') ? $r->input('bulk_return') : $b;
+        // amount = delivered, return_amount = returned to shipper, the rest per status.
+        $cols = ['amount', 'return_amount', 'undelivered_amount', 'cancelled_amount', 'refused_amount', 'paid_return_amount'];
+        $rules = [];
+        foreach ($cols as $c) $rules += ["$c.*" => 'nullable|numeric|min:0', "bulk.$c" => 'nullable|numeric|min:0'];
+        $r->validate($rules);
+        $bulk = $r->boolean('apply_bulk') ? array_filter((array) $r->input('bulk', []), fn ($v) => $v !== null && $v !== '') : [];
+        foreach (Area::whereIn('id', array_keys((array) $r->input('amount', [])))->pluck('id') as $aid) {
+            $row = [];
+            foreach ($cols as $c) {
+                $v = $bulk[$c] ?? $r->input("$c.$aid");
+                $row[$c] = $v === null || $v === '' ? null : (float) $v;
             }
-            if (($a === null || $a === '') && ($b === null || $b === '')) {
+            if (!array_filter($row, fn ($v) => $v !== null)) {
                 $list->items()->where('area_id', $aid)->delete(); // blank = use list default
                 continue;
             }
-            $list->items()->updateOrCreate(['area_id' => $aid], ['amount' => (float) $a, 'return_amount' => (float) $b]);
+            // These two cannot be empty in a row, so a blank box takes the list default.
+            $row['amount'] ??= (float) $list->default_amount;
+            $row['return_amount'] ??= (float) $list->default_return_amount;
+            $list->items()->updateOrCreate(['area_id' => $aid], $row);
         }
         return back()->with('ok', 'Prices saved.');
     }
