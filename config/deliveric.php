@@ -109,10 +109,4 @@ return [
     // First admin, created by the seeder
     'admin' => ['email' => env('ADMIN_EMAIL') ?: 'admin@deliveric.local', 'password' => env('ADMIN_PASSWORD')],
 
-    // Menu grouping
-    'menu' => [
-        'People' => ['users', 'roles'],
-        'Network' => ['warehouses', 'areas', 'couriers'],
-        'Merchants' => ['shippers', 'price_lists', 'commission_lists'],
-    ],
 ];

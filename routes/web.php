@@ -9,6 +9,12 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 
 Route::middleware(['auth', 'allow'])->group(function () {
     Route::get('/', fn () => view('home'))->name('home');
+    Route::get('/soon/{slug}', function (string $slug) {
+        abort_unless(request()->user()->allowed('*'), 403);
+        $item = collect(config('menu'))->flatMap(fn ($s) => $s['items'])->firstWhere('slug', $slug);
+        abort_unless($item, 404);
+        return view('soon', compact('item'));
+    })->name('soon');
 
     Route::controller(ShipmentController::class)->prefix('shipments')->name('shipments.')->group(function () {
         Route::middleware('can-do:shipments.view')->group(function () {
